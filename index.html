@@ -1,0 +1,329 @@
+import React, { useState } from 'react';
+import { Fuel, Info, Copy, Check } from 'lucide-react';
+
+export default function RON95Calculator() {
+  const PRICE_WITH_SUBSIDY = 1.99;
+  const PRICE_WITHOUT_SUBSIDY = 2.62;
+
+  const [inputType, setInputType] = useState<'pay' | 'pump'>('pay');
+  const [inputValue, setInputValue] = useState('');
+  const [fuelConsumption, setFuelConsumption] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const calculate = () => {
+    const value = parseFloat(inputValue);
+    if (!value || value <= 0) return null;
+
+    let liters, pumpAmount, payAmount, subsidy;
+
+    if (inputType === 'pay') {
+      liters = value / PRICE_WITH_SUBSIDY;
+      pumpAmount = liters * PRICE_WITHOUT_SUBSIDY;
+      payAmount = value;
+      subsidy = pumpAmount - payAmount;
+    } else {
+      liters = value / PRICE_WITHOUT_SUBSIDY;
+      payAmount = liters * PRICE_WITH_SUBSIDY;
+      pumpAmount = value;
+      subsidy = pumpAmount - payAmount;
+    }
+
+    const consumption = parseFloat(fuelConsumption);
+    let distance = null;
+    if (consumption && consumption > 0) {
+      distance = parseFloat((liters * consumption).toFixed(1));
+    }
+
+    return {
+      liters: parseFloat(liters.toFixed(2)),
+      pumpAmount: parseFloat(pumpAmount.toFixed(2)),
+      payAmount: parseFloat(payAmount.toFixed(2)),
+      subsidy: parseFloat(subsidy.toFixed(2)),
+      distance,
+    };
+  };
+
+  const results = calculate();
+
+  const copyResults = () => {
+    if (!results) return;
+
+    let text = `RON95 Fuel Calculation (Malaysia)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Fuel Received: ${results.liters} liters
+Pump Display: RM ${results.pumpAmount.toFixed(2)}
+Amount You Pay: RM ${results.payAmount.toFixed(2)}
+Govt Subsidy: RM ${results.subsidy.toFixed(2)}`;
+
+    if (results.distance) {
+      text += `\nEstimated Range: ${results.distance} km`;
+    }
+
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="min-h-screen gradient-bg p-4 flex items-center justify-center">
+      <div className="w-full max-w-md animate-fade-in">
+        {/* Header */}
+        <div className="bg-card rounded-t-3xl shadow-card p-6">
+          <div className="flex items-center justify-center mb-3">
+            <div className="gradient-primary p-3.5 rounded-2xl shadow-lg">
+              <Fuel className="w-8 h-8 text-primary-foreground" />
+            </div>
+          </div>
+          <h1 className="text-2xl font-bold text-center text-card-foreground">
+            RON95 Fuel Calculator
+          </h1>
+          <p className="text-center text-sm text-muted-foreground mt-1">
+            Malaysia Subsidy Calculator
+          </p>
+        </div>
+
+        {/* Info Banner */}
+        <div className="gradient-primary shadow-card px-6 py-4">
+          <div className="flex gap-3 text-primary-foreground">
+            <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            <div className="text-sm">
+              <p className="font-semibold mb-1">How it works:</p>
+              <p className="opacity-90 text-xs leading-relaxed">
+                Pump displays RM2.62/L (without subsidy), but you pay RM1.99/L
+                (with subsidy). The difference is covered by the government.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Input Type Selector */}
+        <div className="bg-card shadow-card px-6 py-5 border-t border-border">
+          <p className="text-sm font-semibold text-card-foreground mb-3">
+            I want to enter:
+          </p>
+          <div className="grid grid-cols-2 gap-2 bg-muted rounded-xl p-1.5">
+            <button
+              onClick={() => {
+                setInputType('pay');
+                setInputValue('');
+              }}
+              className={`py-3 px-3 rounded-lg font-medium text-sm transition-all duration-200 ${
+                inputType === 'pay'
+                  ? 'bg-card text-primary shadow-card'
+                  : 'text-muted-foreground hover:text-card-foreground'
+              }`}
+            >
+              Amount I<br />Want to Pay
+            </button>
+            <button
+              onClick={() => {
+                setInputType('pump');
+                setInputValue('');
+              }}
+              className={`py-3 px-3 rounded-lg font-medium text-sm transition-all duration-200 ${
+                inputType === 'pump'
+                  ? 'bg-card text-primary shadow-card'
+                  : 'text-muted-foreground hover:text-card-foreground'
+              }`}
+            >
+              Amount on<br />Pump Display
+            </button>
+          </div>
+        </div>
+
+        {/* Input Field */}
+        <div className="bg-card shadow-card px-6 py-6 border-t border-border">
+          <label className="block text-sm font-semibold text-card-foreground mb-2">
+            {inputType === 'pay'
+              ? 'Enter Amount You Want to Pay (RM)'
+              : 'Enter Amount Shown on Pump (RM)'}
+          </label>
+          <div className="relative">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-semibold text-lg">
+              RM
+            </span>
+            <input
+              type="number"
+              step="0.01"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder={inputType === 'pay' ? '50.00' : '65.83'}
+              className="w-full pl-14 pr-4 py-3.5 text-lg font-medium border-2 border-input rounded-xl focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all bg-background text-foreground placeholder:text-muted-foreground"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            {inputType === 'pay'
+              ? '💡 This is the actual amount deducted from your card/cash'
+              : '💡 This is what you see on the pump display'}
+          </p>
+
+          <label className="block text-sm font-semibold text-card-foreground mb-2 mt-6">
+            Your Car's Fuel Consumption (Optional)
+          </label>
+          <div className="relative">
+            <input
+              type="number"
+              step="0.1"
+              value={fuelConsumption}
+              onChange={(e) => setFuelConsumption(e.target.value)}
+              placeholder="10.5"
+              className="w-full pl-4 pr-20 py-3.5 text-lg font-medium border-2 border-input rounded-xl focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all bg-background text-foreground placeholder:text-muted-foreground"
+            />
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
+              km/L
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            🚗 Enter to calculate how far you can drive
+          </p>
+        </div>
+
+        {/* Results */}
+        {results && (
+          <div className="bg-card shadow-card px-6 py-6 border-t border-border animate-scale-in">
+            <div className="space-y-4">
+              <div className="bg-primary/10 rounded-xl p-4 border-2 border-primary/30">
+                <p className="text-xs text-primary font-semibold mb-1">
+                  ⛽ FUEL RECEIVED
+                </p>
+                <p className="text-3xl font-bold text-primary">
+                  {results.liters} <span className="text-xl">liters</span>
+                </p>
+              </div>
+
+              {results.distance && (
+                <div className="bg-fuel-purple/10 rounded-xl p-4 border-2 border-fuel-purple/30">
+                  <p className="text-xs text-fuel-purple font-semibold mb-1">
+                    🚗 ESTIMATED RANGE
+                  </p>
+                  <p className="text-3xl font-bold text-fuel-purple">
+                    {results.distance} <span className="text-xl">km</span>
+                  </p>
+                  <p className="text-xs text-fuel-purple/80 mt-1">
+                    Based on {fuelConsumption} km/L fuel consumption
+                  </p>
+                </div>
+              )}
+
+              <div className="bg-muted rounded-xl p-4">
+                <p className="text-xs text-muted-foreground font-semibold mb-1">
+                  📊 PUMP DISPLAY (WITHOUT SUBSIDY)
+                </p>
+                <p className="text-2xl font-bold text-foreground">
+                  RM {results.pumpAmount.toFixed(2)}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  @ RM2.62 per liter
+                </p>
+              </div>
+
+              <div className="bg-secondary/10 rounded-xl p-4 border-2 border-secondary/30">
+                <p className="text-xs text-secondary font-semibold mb-1">
+                  ✓ ACTUAL AMOUNT YOU PAY
+                </p>
+                <p className="text-3xl font-bold text-secondary">
+                  RM {results.payAmount.toFixed(2)}
+                </p>
+                <p className="text-xs text-secondary/80 mt-1">
+                  @ RM1.99 per liter (with subsidy)
+                </p>
+              </div>
+
+              <div className="bg-accent/15 rounded-xl p-4 border-2 border-accent/40">
+                <p className="text-xs text-accent-foreground font-semibold mb-1">
+                  🎁 SUBSIDY BY GOVERNMENT
+                </p>
+                <p className="text-2xl font-bold text-accent-foreground">
+                  RM {results.subsidy.toFixed(2)}
+                </p>
+                <p className="text-xs text-accent-foreground/80 mt-1">
+                  Government pays RM0.63 per liter for you
+                </p>
+              </div>
+
+              <button
+                onClick={copyResults}
+                className="w-full py-3.5 gradient-primary hover:opacity-90 rounded-xl font-semibold text-primary-foreground transition-all flex items-center justify-center gap-2 shadow-lg active:scale-[0.98]"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-4 h-4" />
+                    Copied to Clipboard!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" />
+                    Copy Results
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Example Section */}
+        {!results && (
+          <div className="bg-card shadow-card px-6 py-5 border-t border-border">
+            <p className="text-sm font-semibold text-card-foreground mb-3">
+              📝 Example:
+            </p>
+            <div className="space-y-2 text-sm text-muted-foreground">
+              {inputType === 'pay' ? (
+                <>
+                  <p>
+                    • You want to pay{' '}
+                    <span className="font-semibold text-secondary">RM50.00</span>
+                  </p>
+                  <p>
+                    • You'll get <span className="font-semibold text-foreground">25.13 liters</span>
+                  </p>
+                  <p>
+                    • Pump shows <span className="font-semibold text-foreground">RM65.83</span>
+                  </p>
+                  <p>
+                    • Govt subsidy:{' '}
+                    <span className="font-semibold text-accent-foreground">RM15.83</span>
+                  </p>
+                  <p>
+                    • Range (at 10 km/L):{' '}
+                    <span className="font-semibold text-fuel-purple">~251 km</span>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    • Pump displays <span className="font-semibold text-foreground">RM65.83</span>
+                  </p>
+                  <p>
+                    • You'll get <span className="font-semibold text-foreground">25.13 liters</span>
+                  </p>
+                  <p>
+                    • You actually pay{' '}
+                    <span className="font-semibold text-secondary">RM50.00</span>
+                  </p>
+                  <p>
+                    • Govt subsidy:{' '}
+                    <span className="font-semibold text-accent-foreground">RM15.83</span>
+                  </p>
+                  <p>
+                    • Range (at 10 km/L):{' '}
+                    <span className="font-semibold text-fuel-purple">~251 km</span>
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Footer */}
+        <div className="bg-card rounded-b-3xl shadow-card px-6 py-4 border-t border-border">
+          <p className="text-xs text-center text-muted-foreground leading-relaxed">
+            <span className="font-semibold">Disclaimer:</span> Prices based on
+            current RON95 rates (Subsidised: RM1.99/L, Pump: RM2.62/L). Actual
+            prices may vary. For estimation only.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
